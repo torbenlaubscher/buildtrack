@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>BuildTrack</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#0c0c10;color:#e2e0db;min-height:100vh}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:#13131a}::-webkit-scrollbar-thumb{background:#2a2a38;border-radius:3px}
+select option{background:#16161f;color:#e2e0db}textarea{resize:vertical;font-family:'DM Sans',sans-serif}
+header{background:#0f0f18;border-bottom:1px solid #1a1a26;padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100}
+main{max-width:1100px;margin:0 auto;padding:22px 20px}
+.card{background:#13131a;border:1px solid #1e1e2c;border-radius:12px}
+.row{border-bottom:1px solid #181822;padding:13px 17px;cursor:pointer;transition:background .1s}
+.row:hover{background:rgba(255,255,255,.03)}.row:last-child{border-bottom:none}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
+.btn{border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;border-radius:8px;font-size:13px;transition:all .15s}
+.pri{background:#ffb74d;color:#0c0c10;padding:9px 18px}.pri:hover{background:#ffd080}.pri:disabled{background:#252530;color:#555;cursor:not-allowed}
+.sec{background:rgba(255,255,255,.07);color:#ccc;padding:7px 13px;font-size:12px}.sec:hover{background:rgba(255,255,255,.12)}
+.danger{background:rgba(248,113,113,.1);color:#f87171;padding:7px 12px;font-size:12px}.danger:hover{background:rgba(248,113,113,.2)}
+.nb{background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:7px 13px;border-radius:6px;color:#555;transition:all .15s}
+.nb:hover{background:rgba(255,255,255,.05);color:#999}.nb.on{background:rgba(255,183,77,.12);color:#ffb74d}
+.inp{background:#0e0e16;border:1px solid #1e1e2c;border-radius:8px;color:#e2e0db;font-family:'DM Sans',sans-serif;font-size:13px;padding:9px 12px;width:100%;outline:none;transition:border-color .15s}
+.inp:focus{border-color:#ffb74d}select.inp{cursor:pointer;-webkit-appearance:none}
+.lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#484858;margin-bottom:5px}
+.spin{width:14px;height:14px;border:2px solid rgba(255,183,77,.2);border-top-color:#ffb74d;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;margin-right:5px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:20px;right:20px;padding:10px 16px;border-radius:8px;font-size:12px;font-weight:600;z-index:9999;display:none}
+.toast.show{display:block;animation:fup .2s ease}
+@keyframes fup{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
+.mbg.show{display:flex}.modal{background:#13131a;border:1px solid #2a2a3a;border-radius:14px;padding:24px;max-width:520px;width:100%;max-height:90vh;overflow-y:auto}
+.view{display:none}.view.on{display:block}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
+.gd{display:grid;grid-template-columns:1fr 300px;gap:12px;align-items:start}
+.cb{width:17px;height:17px;border-radius:4px;border:2px solid #3a3a4e;background:transparent;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
+.cb.done{background:#4ade80;border-color:#4ade80;color:#0c0c10;font-size:10px;font-weight:800}
+.errbox{background:#1a0a0a;border:1px solid #5a1a1a;border-radius:8px;padding:12px;font-size:12px;color:#f87171;margin-top:10px;line-height:1.6;font-family:'DM Mono',monospace;display:none}
+.itab{padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid #2a2a3e;background:#13131a;color:#666;transition:all .15s}
+.itab.on{background:#1a2a1a;border-color:#4ade80;color:#4ade80}
+.tbox{background:#0e0e16;border:1px solid #1e1e2c;border-radius:9px;padding:14px;margin-bottom:10px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:3000;display:none;align-items:center;justify-content:center;padding:20px;cursor:pointer}
+.lb.show{display:flex}.lb img{max-width:90vw;max-height:85vh;border-radius:10px;object-fit:contain}
+.th{width:80px;height:60px;object-fit:cover;border-radius:6px;border:1px solid #2a2a3e;cursor:pointer}
+mark{cursor:pointer;border-radius:3px;padding:0 1px;color:inherit}
+.ai-card{padding:10px 12px;background:#0e0e16;border:1px solid #1e1e2c;border-radius:9px;margin-bottom:8px}
+@media(max-width:680px){.gd,.g2{grid-template-columns:1fr}.g5{grid-template-columns:repeat(3,1fr)}.g3{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+<div id="lb" class="lb" onclick="this.classList.remove('show')"><img id="lbimg" src="" alt=""/><div style="position:absolute;top:20px;right:24px;color:#fff;font-size:22px">✕</div></div>
+<div id="delbox" style="display:none;position:fixed;bottom:60px;right:20px;background:#1a0a0a;border:1px solid #7f1d1d;border-radius:10px;padding:16px 18px;z-index:9998;box-shadow:0 4px 24px rgba(0,0,0,.6);min-width:220px">
+  <div style="font-size:13px;font-weight:600;color:#f87171;margin-bottom:6px">Delete this item?</div>
+  <div style="font-size:11px;color:#888;margin-bottom:12px">This cannot be undone.</div>
+  <div style="display:flex;gap:8px"><button class="btn danger" style="flex:1" id="del-yes">Yes, Delete</button><button class="btn sec" style="flex:1" onclick="B.hideDelBox()">Cancel</button></div>
+</div>
+<div id="m-import" class="mbg" onclick="if(event.target===this)B.closeImport()">
+  <div class="modal">
+    <div style="font-size:16px;font-weight:700;margin-bottom:6px">Restore from Backup</div>
+    <div style="font-size:12px;color:#666;margin-bottom:16px;line-height:1.6">Select a BuildTrack JSON backup file.</div>
+    <div id="import-a"><input type="file" id="import-file" accept=".json" style="display:none"/><button class="btn pri" style="width:100%;margin-bottom:8px" onclick="B.g('import-file').click()">Select Backup File</button></div>
+    <div id="import-b" style="display:none">
+      <div id="import-info" style="padding:11px 13px;background:#0a1f0a;border:1px solid #14532d;border-radius:8px;margin-bottom:14px;font-size:12px;color:#6ee7b7;font-weight:600"></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <button class="btn pri" onclick="B.doImport('merge')">Merge — add missing, keep existing</button>
+        <button class="btn danger" onclick="B.doImport('replace')">Replace — overwrite all data</button>
+        <button class="btn sec" onclick="B.closeImport()">Cancel</button>
+      </div>
+    </div>
+    <div id="import-err" class="errbox"></div>
+  </div>
+</div>
+<div id="m-proj" class="mbg" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <div style="font-size:16px;font-weight:700;margin-bottom:4px">Manage Projects</div>
+    <div style="font-size:12px;color:#666;margin-bottom:16px;line-height:1.6">Click a name to rename. Hit Enter to save.</div>
+    <div id="proj-list"></div>
+    <button class="btn sec" style="width:100%;margin-top:12px;font-size:12px" onclick="B.addProject()">+ Add Project</button>
+    <button class="btn pri" style="width:100%;margin-top:8px;font-size:12px" onclick="B.g('m-proj').classList.remove('show')">Done</button>
+  </div>
+</div>
+<div id="m-team" class="mbg" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal">
+    <div style="font-size:16px;font-weight:700;margin-bottom:4px">Manage Team</div>
+    <div style="font-size:12px;color:#666;margin-bottom:16px;line-height:1.6">Click a name to rename.</div>
+    <div id="team-list"></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><input class="inp" id="new-member" placeholder="New member name…" style="flex:1"/><button class="btn sec" style="white-space:nowrap" onclick="B.addMember()">+ Add</button></div>
+    <button class="btn pri" style="width:100%;margin-top:10px;font-size:12px" onclick="B.g('m-team').classList.remove('show')">Done</button>
+  </div>
+</div>
+<div id="m-apikey" class="mbg" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="max-width:460px">
+    <div style="font-size:16px;font-weight:700;margin-bottom:6px">Anthropic API Key</div>
+    <div style="font-size:12px;color:#666;margin-bottom:16px;line-height:1.7">Required when running BuildTrack as a local file in Edge or Chrome.<br>Your key is stored only in this browser's localStorage and sent directly to Anthropic only.</div>
+    <div class="lbl">API Key</div>
+    <input class="inp" id="apikey-inp" type="password" placeholder="Paste your API key here..." style="margin-bottom:6px;font-family:'DM Mono',monospace;font-size:12px"/>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <input type="checkbox" id="apikey-show" onchange="B.g('apikey-inp').type=this.checked?'text':'password'" style="cursor:pointer"/>
+      <label for="apikey-show" style="font-size:11px;color:#666;cursor:pointer">Show key</label>
+    </div>
+    <div id="apikey-preview" style="font-size:11px;color:#4ade80;font-family:'DM Mono',monospace;min-height:16px;margin-bottom:10px"></div>
+    <div class="lbl" style="margin-top:6px">Model</div>
+    <select class="inp" id="apikey-model" style="margin-bottom:10px;font-family:'DM Mono',monospace;font-size:12px">
+      <option value="claude-3-5-haiku-20241022">claude-3-5-haiku-20241022 (recommended)</option>
+      <option value="claude-3-haiku-20240307">claude-3-haiku-20240307</option>
+      <option value="claude-3-5-sonnet-20241022">claude-3-5-sonnet-20241022</option>
+      <option value="claude-3-opus-20240229">claude-3-opus-20240229</option>
+    </select>
+
+    <div style="font-size:11px;color:#484858;margin-bottom:16px;padding:10px 12px;background:#0d1a28;border:1px solid #1e3a5f;border-radius:8px;line-height:1.7">Get your key at <span style="color:#7dd3fc">platform.anthropic.com</span> then API Keys.</div>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button class="btn pri" style="flex:1" onclick="B.saveApiKey()">Save Key</button>
+      <button class="btn sec" onclick="B.g('m-apikey').classList.remove('show')">Cancel</button>
+    </div>
+    <button class="btn sec" style="width:100%;font-size:12px;margin-bottom:8px" onclick="B.testApiKey()">Test Connection</button>
+    <div id="apikey-err" class="errbox" style="margin-top:6px"></div>
+    <div id="apikey-raw" style="display:none;margin-top:8px;padding:10px;background:#0a0a12;border:1px solid #2a2a3a;border-radius:8px;font-size:10px;font-family:'DM Mono',monospace;color:#9ca3af;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow-y:auto"></div>
+  </div>
+</div>
+<div id="m-copy" class="mbg" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal" style="max-width:600px">
+    <div style="font-size:15px;font-weight:700;margin-bottom:6px" id="copy-title">Backup Data</div>
+    <div style="font-size:12px;color:#666;margin-bottom:12px;line-height:1.7" id="copy-desc"></div>
+    <div style="padding:10px 13px;background:#0a1f0a;border:1px solid #14532d;border-radius:8px;margin-bottom:10px;font-size:12px;color:#6ee7b7;line-height:1.7">&#9432; The text below is already selected. Press <strong>Ctrl+C</strong> (Windows) or <strong>Cmd+C</strong> (Mac) to copy it, then paste into a new <strong>.json</strong> file and save.</div>
+    <textarea id="copy-txt" class="inp" style="min-height:200px;font-size:10px;font-family:'DM Mono',monospace;line-height:1.5" readonly></textarea>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <button class="btn sec" style="flex:1;font-size:12px" onclick="B.selectCopyTxt()">&#128203; Select All Text</button>
+      <button class="btn sec" onclick="B.g('m-copy').classList.remove('show')">Close</button>
+    </div>
+  </div>
+</div>
+<header>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div style="width:26px;height:26px;background:#ffb74d;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#0c0c10">⬡</div>
+    <div><div style="font-weight:700;font-size:14px;letter-spacing:-.01em;line-height:1.1">BuildTrack</div><div style="font-size:9px;color:#404050;font-family:'DM Mono',monospace;letter-spacing:.05em">Email · Action Items</div></div>
+  </div>
+  <div style="display:flex;gap:2px">
+    <button class="nb on" onclick="B.nav('dash')" id="nav-dash">Dashboard</button>
+    <button class="nb" onclick="B.nav('email')" id="nav-email">New Item</button>
+    <button class="nb" onclick="B.nav('tracker')" id="nav-tracker">Tracker</button>
+    <button class="nb" onclick="B.nav('history')" id="nav-history">History</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <button class="nb" id="backup-btn" onclick="B.toggleBackupBar()" style="font-size:10px;color:#fb923c">⚠ No backup</button>
+    <button class="nb" onclick="B.openProjModal()" style="font-size:10px">⚙ Projects</button>
+    <button class="nb" onclick="B.openTeamModal()" style="font-size:10px">👥 Team</button>
+    <button class="nb" id="apikey-btn" onclick="B.openApiKeyModal()" style="font-size:10px;color:#f87171">&#128273; API Key</button>
+    <select class="inp" id="proj-filter" style="width:auto;font-size:11px;padding:5px 10px" onchange="B.S.projFilter=this.value;B.renderDash()"></select>
+  </div>
+</header>
+<div id="backup-bar" style="display:none;background:#0f1a0f;border-bottom:1px solid #1a3a1a;padding:12px 20px">
+  <div style="max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+    <div><div style="font-size:12px;font-weight:600;color:#6ee7b7;margin-bottom:2px">Data Backup</div><div id="backup-label" style="font-size:11px;color:#4a6a4a">No backup yet</div></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn pri" style="font-size:12px" onclick="B.doExport()">↓ Download Backup</button>
+      <button class="btn sec" style="font-size:12px;color:#6ee7b7" onclick="B.exportExcel()">↓ Export to Excel</button>
+      <button class="btn sec" style="font-size:12px" onclick="B.openImport();B.g('backup-bar').style.display='none'">↑ Restore</button>
+      <button class="btn sec" style="font-size:12px" onclick="B.g('backup-bar').style.display='none'">✕</button>
+    </div>
+  </div>
+</div>
+<main>
+  <div id="view-dash" class="view on">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px"><div><h1 style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:2px">Overview</h1><p id="dash-date" style="color:#484858;font-size:12px"></p></div></div>
+    <div class="g5" id="dash-stats" style="margin-bottom:18px"></div>
+    <div id="dash-nudge" style="display:none;padding:11px 16px;background:#1a1000;border:1px solid #3a2800;border-radius:9px;margin-bottom:14px;justify-content:space-between;align-items:center">
+      <div id="dash-nudge-txt" style="font-size:12px;color:#fbbf24"></div>
+      <button class="btn pri" style="font-size:12px;padding:7px 14px" onclick="B.doExport()">Download Backup</button>
+    </div>
+    <div class="g2" style="margin-bottom:14px"><div class="card" style="padding:16px" id="dash-projs"></div><div class="card" style="padding:16px" id="dash-team"></div></div>
+    <div class="card"><div style="padding:12px 16px;border-bottom:1px solid #181826"><div class="lbl" style="margin:0">Recent Items</div></div><div id="dash-recent"></div></div>
+  </div>
+  <div id="view-email" class="view">
+    <div style="max-width:700px;margin:0 auto">
+      <h1 style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px" id="email-h1">New Item</h1>
+      <p id="email-desc" style="color:#484858;font-size:12px;margin-bottom:18px">Import an Outlook email or paste the text directly.</p>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn pri" id="mode-new-btn" onclick="B.setEmailMode('new')">+ New Item</button>
+        <button class="btn sec" id="mode-manual-btn" onclick="B.setEmailMode('manual')">✏ Manual</button>
+      </div>
+      <div id="input-mode-bar" style="display:flex;gap:8px;margin-bottom:10px">
+        <button class="itab on" id="tab-paste" onclick="B.setInputMode('paste')">📋 Paste Text</button>
+        <button class="itab" id="tab-file" onclick="B.setInputMode('file')">📎 Upload File</button>
+      </div>
+      <div id="email-input-card" class="card" style="padding:18px;margin-bottom:12px">
+        <div id="paste-area"><div class="lbl">Paste Email Content</div><div style="font-size:11px;color:#484858;margin-bottom:8px;line-height:1.6">Open email in Outlook → Ctrl+A → Ctrl+C → paste below.</div><textarea class="inp" id="paste-txt" style="min-height:190px;line-height:1.6" placeholder="Paste full email here…" oninput="B.checkReady()"></textarea></div>
+        <div id="file-area" style="display:none">
+          <div class="lbl">Upload Email File</div>
+          <div style="font-size:11px;color:#484858;margin-bottom:10px;line-height:1.7;padding:10px 12px;background:#0d1a28;border:1px solid #1e3a5f;border-radius:8px"><strong style="color:#7dd3fc">PDF:</strong> Outlook → File → Print → Microsoft Print to PDF<br><strong style="color:#7dd3fc">HTML:</strong> Outlook → File → Save As → Web Page (.htm)</div>
+          <input type="file" id="email-file" accept=".pdf,.htm,.html" style="display:none" onchange="B.onEmailFile(event)"/>
+          <div id="file-pick"><button class="btn pri" style="width:100%;padding:14px" onclick="B.g('email-file').click()">📎 Choose PDF or HTML file</button></div>
+          <div id="file-loaded" style="display:none;padding:11px 13px;background:#0a1f0a;border:1px solid #14532d;border-radius:8px;justify-content:space-between;align-items:center">
+            <div><div id="file-name" style="font-size:12px;font-weight:600;color:#6ee7b7"></div><div id="file-meta" style="font-size:10px;color:#4a8a5a;margin-top:2px"></div></div>
+            <button class="btn sec" style="font-size:11px" onclick="B.clearFile()">✕</button>
+          </div>
+          <div id="file-imgs" style="margin-top:10px"></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn pri" id="extract-btn" disabled onclick="B.doExtract()">Extract with AI</button>
+          <button class="btn sec" id="clear-btn" style="display:none" onclick="B.clearAll()">Clear</button>
+        </div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid #1e1e2c">
+          <div class="lbl">Reference Email Path <span style="font-weight:400;font-size:10px;color:#484858;text-transform:none;letter-spacing:0">— optional</span></div>
+          <input class="inp" id="email-path" style="margin-top:5px" placeholder="e.g. C:\Users\Torben\Emails\project-a-drainage.msg"/>
+          <div style="font-size:10px;color:#484858;margin-top:5px">Paste the saved .msg path — copy from item detail to open via Win+R</div>
+        </div>
+        <div id="parse-err" class="errbox"></div>
+      </div>
+      <div id="draft-card" style="display:none" class="card" style="padding:18px;margin-bottom:12px"></div>
+      <div id="manual-card" style="display:none" class="card" style="margin-bottom:12px"></div>
+    </div>
+  </div>
+  <div id="view-tracker" class="view">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px">
+      <div><h1 style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:2px">Action Items</h1><p id="tracker-count" style="color:#484858;font-size:12px"></p></div>
+      <button class="btn pri" onclick="B.nav('email')">+ New Item</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <input class="inp" style="flex:1;min-width:140px" id="search" placeholder="Search…" oninput="B.renderTracker()"/>
+      <select class="inp" style="width:auto" id="f-status" onchange="B.renderTracker()"><option value="">All Statuses</option><option>Open</option><option>In Progress</option><option>Awaiting Response</option><option>Complete</option><option>On Hold</option></select>
+      <select class="inp" style="width:auto" id="f-assignee" onchange="B.renderTracker()"><option value="">All Assignees</option></select>
+      <select class="inp" style="width:auto" id="f-cat" onchange="B.renderTracker()"><option value="">All Categories</option><option>Design Change</option><option>Review Request</option><option>RFI</option><option>Approval Required</option><option>Site Issue</option><option>Client Query</option><option>Compliance</option><option>Other</option></select>
+      <select class="inp" style="width:auto" id="f-disc" onchange="B.renderTracker()"><option value="">All Disciplines</option><option>Architectural</option><option>Fire</option><option>Hydraulic</option><option>Traffic</option><option>Civil</option><option>Structural</option><option>Electrical</option><option>Mechanical</option><option>Other</option></select>
+    </div>
+    <div class="card" id="tracker-list"></div>
+  </div>
+  <div id="view-detail" class="view">
+    <div style="display:flex;gap:8px;margin-bottom:16px;align-items:center">
+      <button class="btn sec" style="font-size:11px" onclick="B.S.selId=null;B.nav('tracker')">← Back</button>
+    </div>
+    <div class="gd" id="detail-grid"></div>
+  </div>
+  <div id="view-history" class="view">
+    <div style="margin-bottom:20px"><h1 style="font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:2px">Full History</h1><p style="color:#484858;font-size:12px">Complete audit trail</p></div>
+    <div class="card" id="history-list"></div>
+  </div>
+</main>
+<script>
+var B = (function() {
+'use strict';
+// ── Constants ──────────────────────────────────────────────────────────────────
+var CATS=['Design Change','Review Request','RFI','Approval Required','Site Issue','Client Query','Compliance','Other'];
+var DISCS=['Architectural','Fire','Hydraulic','Traffic','Civil','Structural','Electrical','Mechanical','Other'];
+var STATS=['Open','In Progress','Awaiting Response','Complete','On Hold'];
+var DISC_COL={Architectural:'#60a5fa',Fire:'#f87171',Hydraulic:'#34d399',Traffic:'#fbbf24',Civil:'#a78bfa',Structural:'#fb923c',Electrical:'#f9a8d4',Mechanical:'#6ee7b7',Other:'#9ca3af'};
+var ST={
+  'Open':{bg:'#2a1800',tx:'#fb923c',dot:'#f97316'},'In Progress':{bg:'#0d1f3a',tx:'#60a5fa',dot:'#3b82f6'},
+  'Awaiting Response':{bg:'#1e1030',tx:'#c084fc',dot:'#a855f7'},'Complete':{bg:'#0a2018',tx:'#4ade80',dot:'#22c55e'},
+  'On Hold':{bg:'#1a1a22',tx:'#9ca3af',dot:'#6b7280'}
+};
+var PR={High:{bg:'#2d0a0a',tx:'#f87171'},Medium:{bg:'#2a1f00',tx:'#fbbf24'},Low:{bg:'#0a2010',tx:'#6ee7b7'}};
+var AIC=[
+  {bg:'rgba(96,165,250,.18)',br:'#3b82f6',dot:'#3b82f6',tx:'#93c5fd'},
+  {bg:'rgba(251,146,60,.18)',br:'#f97316',dot:'#f97316',tx:'#fdba74'},
+  {bg:'rgba(167,139,250,.18)',br:'#8b5cf6',dot:'#8b5cf6',tx:'#c4b5fd'},
+  {bg:'rgba(52,211,153,.18)',br:'#10b981',dot:'#10b981',tx:'#6ee7b7'},
+  {bg:'rgba(251,191,36,.18)',br:'#f59e0b',dot:'#f59e0b',tx:'#fcd34d'},
+  {bg:'rgba(244,114,182,.18)',br:'#ec4899',dot:'#ec4899',tx:'#f9a8d4'}
+];
+var PLUS=['plus studio','plus','architect','architecture','urgent','asap','critical'];
+
+// ── State ──────────────────────────────────────────────────────────────────────
+var S={items:[],projects:['Building A — New Farm','Building B — Fortitude Valley','Building C — West End','Building D — Teneriffe'],team:['Torben','Alex','Jordan','Sam','Casey','Riley'],inputMode:'paste',emailMode:'new',fileState:null,draft:null,selId:null,projFilter:'',lastBackup:localStorage.getItem('bt_lastbackup')||'',importData:null,delId:null,delFromTracker:false,manualAIs:[],manualDraft:{subject:'',sender:'',project:'',category:'Other',priority:'Medium',assignee:'Unassigned',summary:'',emailPath:''}};
+
+// ── IndexedDB ──────────────────────────────────────────────────────────────────
+var _db=null;
+function openDB(){return new Promise(function(res,rej){if(_db){res(_db);return;}var r=indexedDB.open('bt7',2);r.onupgradeneeded=function(e){var d=e.target.result;if(!d.objectStoreNames.contains('items'))d.createObjectStore('items',{keyPath:'id'});if(!d.objectStoreNames.contains('settings'))d.createObjectStore('settings',{keyPath:'key'});};r.onsuccess=function(e){_db=e.target.result;res(_db);};r.onerror=function(e){rej(e.target.error);};});}
+function iop(store,mode,fn){return openDB().then(function(db){return new Promise(function(res,rej){var r=fn(db.transaction(store,mode).objectStore(store));r.onsuccess=function(e){res(e.target.result);};r.onerror=function(e){rej(e.target.error);};});});}
+function iGetAll(){return iop('items','readonly',function(s){return s.getAll();}).then(function(r){return r||[];});}
+function iPut(x){return iop('items','readwrite',function(s){return s.put(x);});}
+function iDel(id){return iop('items','readwrite',function(s){return s.delete(id);});}
+function iClear(){return iop('items','readwrite',function(s){return s.clear();});}
+function iGetS(k){return iop('settings','readonly',function(s){return s.get(k);}).then(function(r){return r?r.value:null;});}
+function iPutS(k,v){return iop('settings','readwrite',function(s){return s.put({key:k,value:v});});}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function g(id){return document.getElementById(id);}
+function sh(id,html){var e=g(id);if(e)e.innerHTML=html;}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fd(iso){return new Date(iso).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});}
+function ft(iso){return new Date(iso).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}
+function axt(ai){return typeof ai==='string'?ai:(ai.text||'');}
+function axs(ai){return typeof ai==='object'?(ai.source||''):'';}
+function axd(ai){return typeof ai==='object'&&ai.done===true;}
+function ac(i){return AIC[i%AIC.length];}
+function gp(item){var t=(item.actionItems||[]).length,d=(item.actionItems||[]).filter(function(a){return axd(a);}).length;return{done:d,total:t};}
+function bfn(){var n=new Date(),p=function(x){return String(x).padStart(2,'0');};return 'buildtrack-'+n.getFullYear()+p(n.getMonth()+1)+p(n.getDate())+'-'+p(n.getHours())+p(n.getMinutes())+'.json';}
+function isPlus(text){var lo=text.toLowerCase();return PLUS.some(function(w){return lo.indexOf(w)!==-1;});}
+var _tt;
+function toast(msg,type){var e=g('toast');e.textContent=msg;e.style.background=type==='err'?'#2d0a0a':'#0a1f0a';e.style.color=type==='err'?'#f87171':'#6ee7b7';e.style.border='1px solid '+(type==='err'?'#5a1a1a':'#14532d');e.classList.add('show');clearTimeout(_tt);_tt=setTimeout(function(){e.classList.remove('show');},3200);}
+function serr(id,msg){var e=g(id);if(!e)return;e.textContent=msg?('⚠ '+msg):'';e.style.display=msg?'block':'none';}
+function pill(t,bg,tx){return '<span class="pill" style="background:'+bg+';color:'+tx+'">'+esc(t)+'</span>';}
+function stPill(s){var c=ST[s]||ST['Open'];return '<span class="pill" style="background:'+c.bg+';color:'+c.tx+'"><span style="width:4px;height:4px;border-radius:50%;background:'+c.dot+';display:inline-block"></span>'+esc(s)+'</span>';}
+function prPill(p){var c=PR[p]||PR['Medium'];return pill(p,c.bg,c.tx);}
+function plusBadge(){return '<span style="font-size:10px;color:#f87171;font-weight:700;padding:1px 7px;background:#2d0a0a;border-radius:20px">⚡ Plus</span>';}
+function pb(done,total,h){if(!total)return'';h=h||6;var pct=Math.round(done/total*100),col=pct===100?'#4ade80':pct>=50?'#60a5fa':'#fb923c';return '<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:'+h+'px;background:#1e1e2c;border-radius:99px;overflow:hidden"><div style="width:'+pct+'%;height:'+h+'px;background:'+col+';border-radius:99px;transition:width .3s"></div></div><span style="font-size:10px;font-weight:700;color:'+col+';min-width:30px;text-align:right">'+pct+'%</span></div>';}
+function dtag(d){var col=DISC_COL[d]||'#9ca3af';return '<span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:20px;background:'+col+'22;color:'+col+'">'+esc(d)+'</span>';}
+function sopts(arr,sel){return arr.map(function(v){return '<option'+(v===sel?' selected':'')+'>'+esc(v)+'</option>';}).join('');}
+function topts(sel){return '<option'+((!sel||sel==='Unassigned')?' selected':'')+'>Unassigned</option>'+S.team.map(function(m){return '<option'+(m===sel?' selected':'')+'>'+esc(m)+'</option>';}).join('');}
+function mf(lbl,val){return '<div><div style="font-size:9px;color:#404050;text-transform:uppercase;letter-spacing:.1em;font-weight:700;margin-bottom:2px">'+lbl+'</div><div style="font-size:12px;color:#bbb">'+esc(val)+'</div></div>';}
+
+// ── Claude API ─────────────────────────────────────────────────────────────────
+var PSYS='You are an assistant for an architectural project manager in Queensland, Australia. Extract information from email content and return ONLY a valid JSON object. No markdown, no explanation.';
+function getApiKey(){var k=localStorage.getItem('bt_apikey')||'';return k.replace(/[\s\u200B\u200C\u200D\uFEFF]/g,'');}
+function getModel(){return localStorage.getItem('bt_model')||'claude-3-5-haiku-20241022';}
+function callClaude(msgs,sys){
+  var inClaude=isIframe();
+  var key=getApiKey();
+  var model=inClaude?'claude-sonnet-4-20250514':getModel();
+  var hdrs={'Content-Type':'application/json','anthropic-dangerous-direct-browser-access':'true'};
+  if(!inClaude){hdrs['anthropic-version']='2023-06-01';if(key)hdrs['x-api-key']=key;}
+  return fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:hdrs,body:JSON.stringify({model:model,max_tokens:1200,system:sys,messages:msgs})}).then(function(r){if(!r.ok)return r.text().then(function(t){var hint='';if(r.status===401)hint=' — check your API key';if(r.status===404)hint=' — check billing at platform.anthropic.com/settings/billing';throw new Error('API '+r.status+hint+': '+t.slice(0,200));});return r.json();}).then(function(d){if(d.error)throw new Error(d.error.message||'API error');return d.content&&d.content[0]?d.content[0].text||'':'';}); }
+function pj(raw){var c=raw.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim(),a=c.indexOf('{'),b=c.lastIndexOf('}');if(a===-1||b===-1)throw new Error('No JSON in response');return JSON.parse(c.slice(a,b+1));}
+function bmsgs(prompt){var pi=g('paste-txt'),paste=pi?pi.value.trim():'';if(S.inputMode==='paste'||!S.fileState)return [{role:'user',content:prompt+(paste?'\n\nEmail:\n'+paste:'')}];if(S.fileState.isPDF)return [{role:'user',content:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:S.fileState.base64}},{type:'text',text:prompt}]}];var parts=[];(S.fileState.images||[]).slice(0,3).forEach(function(img){try{var sp=img.src.split(','),h=sp[0],d=sp[1],mt=(h.match(/data:(.*);/)||[])[1]||'image/png';if(d)parts.push({type:'image',source:{type:'base64',media_type:mt,data:d}});}catch(e){}});parts.push({type:'text',text:prompt+'\n\nEmail text:\n'+(S.fileState.text||'').slice(0,8000)});return [{role:'user',content:parts}];}
+
+// ── Navigation ─────────────────────────────────────────────────────────────────
+function nav(v){['dash','email','tracker','history','detail'].forEach(function(n){var e=g('view-'+n);if(e)e.classList.remove('on');});['dash','email','tracker','history'].forEach(function(n){var e=g('nav-'+n);if(e)e.classList.remove('on');});var ve=g('view-'+v);if(ve)ve.classList.add('on');var ne=g('nav-'+(v==='detail'?'tracker':v));if(ne)ne.classList.add('on');if(v==='dash')renderDash();if(v==='tracker')renderTracker();if(v==='history')renderHistory();if(v==='email')initEmail();}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+function init(){
+  iGetAll().then(function(rows){S.items=rows.sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt);});return iGetS('projects');}).then(function(p){if(p&&Array.isArray(p))S.projects=p;return iGetS('team');}).then(function(t){if(t&&Array.isArray(t))S.team=t;refreshSelects();updBackupBtn();g('dash-date').textContent=new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});renderDash();}).catch(function(){renderDash();});
+  updApiKeyBtn();
+  g('del-yes').onclick=function(){if(S.delId){S.items=S.items.filter(function(i){return i.id!==S.delId;});iDel(S.delId);toast('Item deleted','err');if(S.delFromTracker)renderTracker();else{S.selId=null;nav('tracker');}};hideDelBox();};
+  g('new-member').onkeydown=function(e){if(e.key==='Enter')addMember();};
+  g('import-file').onchange=onImportFile;
+}
+
+function refreshSelects(){
+  var pf=g('proj-filter'),cur=S.projFilter;pf.innerHTML='<option value="">All Projects</option>';S.projects.forEach(function(p){var o=document.createElement('option');o.value=p;o.textContent=p;if(p===cur)o.selected=true;pf.appendChild(o);});
+  var af=g('f-assignee');if(af){af.innerHTML='<option value="">All Assignees</option>';S.team.forEach(function(m){af.innerHTML+='<option>'+esc(m)+'</option>';});}
+}
+
+// ── Backup ─────────────────────────────────────────────────────────────────────
+function updBackupBtn(){var btn=g('backup-btn'),lbl=g('backup-label');if(S.lastBackup){btn.style.color='#4ade80';btn.textContent='✓ Backed up';if(lbl)lbl.textContent='Last backup: '+ft(S.lastBackup)+' · '+S.items.length+' items';}else{btn.style.color='#fb923c';btn.textContent='⚠ No backup';if(lbl)lbl.textContent='No backup yet · '+S.items.length+' items';}}
+function toggleBackupBar(){var b=g('backup-bar');b.style.display=b.style.display==='none'?'block':'none';}
+function isIframe(){try{return window.self!==window.top;}catch(e){return true;}}
+function tryDownload(text,filename,onBlocked){
+  if(isIframe()){onBlocked();return;}
+  try{
+    var a=document.createElement('a');
+    a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(text);
+    a.download=filename;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+  }catch(e){onBlocked();}
+}
+function selectCopyTxt(){
+  var ta=g('copy-txt');if(!ta)return;
+  ta.focus();ta.select();ta.setSelectionRange(0,99999);
+}
+function showCopyModal(title,desc,text){
+  g('copy-title').textContent=title;
+  g('copy-desc').innerHTML=desc;
+  var ta=g('copy-txt');ta.value=text;
+  g('m-copy').classList.add('show');
+  setTimeout(function(){ta.focus();ta.select();ta.setSelectionRange(0,99999);},120);
+}
+function doExport(){
+  var json=JSON.stringify({version:8,exportedAt:new Date().toISOString(),itemCount:S.items.length,projects:S.projects,team:S.team,items:S.items},null,2);
+  S.lastBackup=new Date().toISOString();localStorage.setItem('bt_lastbackup',S.lastBackup);updBackupBtn();
+  tryDownload(json,bfn(),function(){
+    var w=window.open('','_blank');
+    if(w){
+      w.document.open();
+      w.document.write('<pre style="font-family:monospace;font-size:12px;white-space:pre-wrap;word-break:break-all">'+json.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</pre>');
+      w.document.close();
+      w.document.title=bfn();
+      toast('Backup opened in new tab — press Ctrl+S to save as .json');
+    } else {
+      toast('Pop-up blocked — allow pop-ups for this site and try again','err');
+    }
+  });
+}
+function openImport(){g('import-a').style.display='block';g('import-b').style.display='none';serr('import-err','');g('m-import').classList.add('show');}
+function closeImport(){g('m-import').classList.remove('show');S.importData=null;}
+function onImportFile(e){var f=e.target.files&&e.target.files[0];if(!f)return;serr('import-err','');var r=new FileReader();r.onload=function(ev){try{var d=JSON.parse(ev.target.result);if(!d.items||!Array.isArray(d.items))throw new Error('bad');S.importData=d;g('import-a').style.display='none';g('import-b').style.display='block';g('import-info').textContent='✓ '+d.itemCount+' items · '+fd(d.exportedAt);}catch(ex){serr('import-err','Invalid backup file.');}};r.readAsText(f);e.target.value='';}
+function doImport(mode){if(!S.importData)return;var d=S.importData;var p=mode==='replace'?iClear():Promise.resolve();p.then(function(){var tw=mode==='replace'?d.items:d.items.filter(function(imp){return!S.items.find(function(ex){return ex.id===imp.id;});});var chain=Promise.resolve();tw.forEach(function(item){chain=chain.then(function(){return iPut(item);});});return chain;}).then(function(){if(d.projects){S.projects=d.projects;return iPutS('projects',S.projects);}}).then(function(){if(d.team){S.team=d.team;return iPutS('team',S.team);}}).then(function(){return iGetAll();}).then(function(rows){S.items=rows.sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt);});refreshSelects();updBackupBtn();closeImport();renderDash();toast('Restore complete ✓');}).catch(function(){serr('import-err','Restore failed.');});}
+
+// ── Delete confirm ─────────────────────────────────────────────────────────────
+function showDelBox(id,fromTracker){S.delId=id;S.delFromTracker=fromTracker;g('delbox').style.display='block';}
+function hideDelBox(){g('delbox').style.display='none';S.delId=null;}
+
+// ── Projects ───────────────────────────────────────────────────────────────────
+function openProjModal(){renderProjList();g('m-proj').classList.add('show');}
+function renderProjList(){
+  var html='';S.projects.forEach(function(p,i){var cnt=S.items.filter(function(it){return it.project===p;}).length;html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1e1e2c"><div style="width:7px;height:7px;border-radius:50%;background:#ffb74d;flex-shrink:0"></div><input class="inp pni" data-i="'+i+'" value="'+esc(p)+'" style="flex:1;font-size:13px"/><span style="font-size:10px;color:#484858">'+cnt+' items</span><button class="btn danger" style="padding:4px 8px;font-size:11px" data-pi="'+i+'">✕</button></div>';});
+  sh('proj-list',html);
+  g('proj-list').querySelectorAll('.pni').forEach(function(inp){inp.onblur=function(){saveProject(parseInt(inp.getAttribute('data-i')),inp.value);};inp.onkeydown=function(e){if(e.key==='Enter')inp.blur();};});
+  g('proj-list').querySelectorAll('[data-pi]').forEach(function(btn){btn.onclick=function(){removeProject(parseInt(btn.getAttribute('data-pi')));};});
+}
+function saveProject(i,n){n=n.trim();if(!n||n===S.projects[i])return;var old=S.projects[i];S.projects[i]=n;iPutS('projects',S.projects);S.items.forEach(function(item){if(item.project===old){item.project=n;iPut(item);}});if(S.projFilter===old){S.projFilter=n;g('proj-filter').value=n;}refreshSelects();renderProjList();toast('Project renamed ✓');}
+function addProject(){S.projects.push('New Project '+(S.projects.length+1));iPutS('projects',S.projects);refreshSelects();renderProjList();}
+function removeProject(i){if(S.items.some(function(it){return it.project===S.projects[i];})){toast("Can't remove — items exist",'err');return;}S.projects.splice(i,1);iPutS('projects',S.projects);refreshSelects();renderProjList();}
+
+// ── Team ───────────────────────────────────────────────────────────────────────
+function openTeamModal(){renderTeamList();g('m-team').classList.add('show');}
+function renderTeamList(){
+  var html='';S.team.forEach(function(m,i){var cnt=S.items.filter(function(it){return it.assignee===m;}).length;html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1e1e2c"><div style="width:26px;height:26px;border-radius:50%;background:#1c1c28;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#ffb74d;flex-shrink:0">'+esc(m[0]||'?')+'</div><input class="inp tni" data-i="'+i+'" value="'+esc(m)+'" style="flex:1;font-size:13px"/><span style="font-size:10px;color:#484858">'+cnt+' items</span><button class="btn danger" style="padding:4px 8px;font-size:11px" data-ti="'+i+'">✕</button></div>';});
+  sh('team-list',html);
+  g('team-list').querySelectorAll('.tni').forEach(function(inp){inp.onblur=function(){saveMember(parseInt(inp.getAttribute('data-i')),inp.value);};inp.onkeydown=function(e){if(e.key==='Enter')inp.blur();};});
+  g('team-list').querySelectorAll('[data-ti]').forEach(function(btn){btn.onclick=function(){removeMember(parseInt(btn.getAttribute('data-ti')));};});
+}
+function saveMember(i,n){n=n.trim();if(!n||n===S.team[i])return;var old=S.team[i];S.team[i]=n;iPutS('team',S.team);S.items.forEach(function(item){if(item.assignee===old){item.assignee=n;iPut(item);}});refreshSelects();renderTeamList();toast('Member renamed ✓');}
+function addMember(){var inp=g('new-member'),name=inp?inp.value.trim():'';if(!name)return;if(S.team.indexOf(name)!==-1){toast('Already exists','err');return;}S.team.push(name);iPutS('team',S.team);inp.value='';refreshSelects();renderTeamList();toast(name+' added ✓');}
+function removeMember(i){if(S.items.some(function(it){return it.assignee===S.team[i];})){toast("Can't remove — member has items",'err');return;}S.team.splice(i,1);iPutS('team',S.team);refreshSelects();renderTeamList();}
+
+// ── Email view ─────────────────────────────────────────────────────────────────
+function initEmail(){refreshSelects();checkReady();}
+function setEmailMode(m){
+  S.emailMode=m;
+  var isManual=m==='manual';
+  g('email-h1').textContent=m==='new'?'New Item':'Manual Entry';
+  g('email-desc').style.display=isManual?'none':'block';
+  g('mode-new-btn').className='btn '+(m==='new'?'pri':'sec');
+  g('mode-manual-btn').className='btn '+(m==='manual'?'pri':'sec');
+  g('input-mode-bar').style.display=isManual?'none':'flex';
+  g('email-input-card').style.display=isManual?'none':'block';
+  g('draft-card').style.display='none';
+  serr('parse-err','');
+  if(!isManual){g('extract-btn').textContent='Extract with AI';g('manual-card').style.display='none';}
+  else{renderManualForm();}
+}
+function setInputMode(im){S.inputMode=im;g('tab-paste').className='itab'+(im==='paste'?' on':'');g('tab-file').className='itab'+(im==='file'?' on':'');g('paste-area').style.display=im==='paste'?'block':'none';g('file-area').style.display=im==='file'?'block':'none';g('draft-card').style.display='none';serr('parse-err','');checkReady();}
+function checkReady(){var pi=g('paste-txt'),ok=(S.inputMode==='paste'&&pi&&pi.value.trim().length>0)||(S.inputMode==='file'&&!!S.fileState);var eb=g('extract-btn');if(eb)eb.disabled=!ok;var cb=g('clear-btn');if(cb)cb.style.display=ok?'inline-block':'none';}
+function clearAll(){var pi=g('paste-txt');if(pi)pi.value='';var ep=g('email-path');if(ep)ep.value='';clearFile();g('draft-card').style.display='none';serr('parse-err','');}
+
+// ── Manual entry ───────────────────────────────────────────────────────────────
+function renderManualForm(){
+  var card=g('manual-card');if(!card)return;
+  var md=S.manualDraft,ais=S.manualAIs;
+  var proj=md.project||S.projects[0];
+  var aiRows='';
+  ais.forEach(function(ai,i){
+    var c=ac(i),dc=DISC_COL[ai.discipline||'Architectural']||'#9ca3af';
+    aiRows+='<div id="mai-row-'+i+'" style="padding:12px;background:#0e0e16;border:1px solid #1e1e2c;border-radius:9px;margin-bottom:8px;border-left:3px solid '+c.br+'">';
+    aiRows+='<div style="display:flex;gap:7px;align-items:center;margin-bottom:8px">';
+    aiRows+='<div style="width:10px;height:10px;border-radius:50%;background:'+c.dot+';flex-shrink:0;margin-top:2px"></div>';
+    aiRows+='<input class="inp mai-txt" data-i="'+i+'" style="font-size:12px;flex:1" value="'+esc(ai.text)+'" placeholder="Describe the action item…"/>';
+    aiRows+='<button class="btn danger" style="padding:3px 8px;font-size:11px;flex-shrink:0" onclick="B.removeManualAI('+i+')">✕</button>';
+    aiRows+='</div>';
+    aiRows+='<div class="g3" style="gap:6px">';
+    aiRows+='<div><div class="lbl" style="font-size:9px">Discipline</div><select class="inp mai-disc" data-i="'+i+'" style="font-size:11px;padding:5px 8px;border-left:3px solid '+dc+'">'+sopts(DISCS,ai.discipline||'Architectural')+'</select></div>';
+    aiRows+='<div><div class="lbl" style="font-size:9px">Priority</div><select class="inp mai-pri" data-i="'+i+'" style="font-size:11px;padding:5px 8px">'+sopts(['High','Medium','Low'],ai.priority||'Medium')+'</select></div>';
+    aiRows+='<div><div class="lbl" style="font-size:9px">Assignee</div><select class="inp mai-asg" data-i="'+i+'" style="font-size:11px;padding:5px 8px">'+topts(ai.assignee||'Unassigned')+'</select></div>';
+    aiRows+='</div></div>';
+  });
+  var emptyAI='<div style="padding:16px;text-align:center;color:#484858;font-size:12px;background:#0e0e16;border:1px dashed #2a2a3a;border-radius:8px">No action items yet — click <strong style="color:#ffb74d">+ Add Task</strong> to add one</div>';
+  var html='<div style="padding:18px">';
+  html+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">';
+  html+='<div class="lbl" style="margin:0">Manual Entry</div>'+stPill('Open');
+  html+='</div>';
+  html+='<div class="g2" style="margin-bottom:11px">';
+  html+='<div style="grid-column:span 2"><div class="lbl">Subject / Title <span style="color:#f87171;font-weight:700">*</span></div>';
+  html+='<input class="inp" id="man-sub" value="'+esc(md.subject)+'" placeholder="e.g. Level 3 drainage issue, Site meeting action items…"/></div>';
+  html+='<div><div class="lbl">Sender / Source</div>';
+  html+='<input class="inp" id="man-sender" value="'+esc(md.sender)+'" placeholder="e.g. Site manager, internal, meeting…"/></div>';
+  html+='<div><div class="lbl">Project</div>';
+  html+='<select class="inp" id="man-proj">'+sopts(S.projects,proj)+'</select></div>';
+  html+='<div><div class="lbl">Category</div>';
+  html+='<select class="inp" id="man-cat">'+sopts(CATS,md.category||'Other')+'</select></div>';
+  html+='<div><div class="lbl">Priority</div>';
+  html+='<select class="inp" id="man-pri">'+sopts(['High','Medium','Low'],md.priority||'Medium')+'</select></div>';
+  html+='<div><div class="lbl">Assign To</div>';
+  html+='<select class="inp" id="man-asg">'+topts(md.assignee)+'</select></div>';
+  html+='</div>';
+  html+='<div style="margin-bottom:14px"><div class="lbl">Summary / Notes</div>';
+  html+='<textarea class="inp" id="man-sum" style="min-height:72px" placeholder="Brief description of the issue or context…">'+esc(md.summary)+'</textarea></div>';
+  // ── Email path ──────────────────────────────────────────────────────────────
+  html+='<div style="margin-bottom:14px">';
+  html+='<div class="lbl" style="margin-bottom:5px">Reference Email Path <span style="font-weight:400;font-size:10px;color:#484858;text-transform:none;letter-spacing:0">— optional</span></div>';
+  html+='<input class="inp" id="man-email-path" value="'+esc(S.manualDraft.emailPath||'')+'" placeholder="e.g. C:\\Users\\Torben\\Emails\\project-a-drainage.msg"/>';
+  html+='<div style="font-size:10px;color:#484858;margin-top:5px">Paste the saved .msg file path — copy from detail view to open with Win+R</div>';
+  html+='</div>';
+  // ── Action items ────────────────────────────────────────────────────────────
+  html+='<div style="margin-bottom:12px">';
+  html+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">';
+  html+='<div class="lbl" style="margin:0">Action Items</div>';
+  html+='<button class="btn sec" style="font-size:11px;padding:5px 11px" onclick="B.addManualAI()">+ Add Task</button>';
+  html+='</div>';
+  html+=(ais.length?aiRows:emptyAI);
+  html+='</div>';
+  html+='<div id="man-err" class="errbox" style="margin-bottom:10px"></div>';
+  html+='<div style="display:flex;gap:8px">';
+  html+='<button class="btn pri" onclick="B.createManualItem()">Create Item</button>';
+  html+='<button class="btn sec" onclick="B.setEmailMode(\'new\')">Cancel</button>';
+  html+='</div>';
+  html+='</div>';
+  card.innerHTML=html;card.style.display='block';
+  // Wire up live handlers after render
+  card.querySelectorAll('.mai-txt').forEach(function(inp){inp.oninput=function(){var i=parseInt(inp.getAttribute('data-i'));if(S.manualAIs[i])S.manualAIs[i].text=inp.value;};});
+  card.querySelectorAll('.mai-disc').forEach(function(sel){sel.onchange=function(){var i=parseInt(sel.getAttribute('data-i'));if(S.manualAIs[i]){S.manualAIs[i].discipline=sel.value;}renderManualForm();};});
+  card.querySelectorAll('.mai-pri').forEach(function(sel){sel.onchange=function(){var i=parseInt(sel.getAttribute('data-i'));if(S.manualAIs[i])S.manualAIs[i].priority=sel.value;};});
+  card.querySelectorAll('.mai-asg').forEach(function(sel){sel.onchange=function(){var i=parseInt(sel.getAttribute('data-i'));if(S.manualAIs[i])S.manualAIs[i].assignee=sel.value;};});
+}
+function snapshotManualDraft(){
+  S.manualDraft.subject=(g('man-sub')||{}).value||S.manualDraft.subject;
+  S.manualDraft.sender=(g('man-sender')||{}).value||S.manualDraft.sender;
+  S.manualDraft.project=(g('man-proj')||{}).value||S.manualDraft.project;
+  S.manualDraft.category=(g('man-cat')||{}).value||S.manualDraft.category;
+  S.manualDraft.priority=(g('man-pri')||{}).value||S.manualDraft.priority;
+  S.manualDraft.assignee=(g('man-asg')||{}).value||S.manualDraft.assignee;
+  S.manualDraft.summary=(g('man-sum')||{}).value||S.manualDraft.summary;
+  var ep=g('man-email-path');if(ep)S.manualDraft.emailPath=ep.value;
+  var card=g('manual-card');
+  if(card){card.querySelectorAll('.mai-txt').forEach(function(inp){var i=parseInt(inp.getAttribute('data-i'));if(S.manualAIs[i])S.manualAIs[i].text=inp.value;});}
+}
+function addManualAI(){
+  snapshotManualDraft();
+  S.manualAIs.push({text:'',discipline:'Architectural',priority:'Medium',assignee:'Unassigned'});
+  renderManualForm();
+  setTimeout(function(){var inp=g('manual-card').querySelector('.mai-txt[data-i="'+(S.manualAIs.length-1)+'"]');if(inp)inp.focus();},40);
+}
+function removeManualAI(idx){
+  snapshotManualDraft();
+  S.manualAIs.splice(idx,1);
+  renderManualForm();
+}
+function copyEmailPath(id){
+  var item=S.items.find(function(i){return i.id===id;});if(!item||!item.emailPath)return;
+  navigator.clipboard.writeText(item.emailPath).then(function(){
+    toast('Path copied — paste into File Explorer, or Win+R → paste → Enter to open in Outlook');
+  }).catch(function(){
+    // Fallback for older browsers
+    var ta=document.createElement('textarea');ta.value=item.emailPath;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+    toast('Path copied');
+  });
+}
+function createManualItem(){
+  snapshotManualDraft();
+  var sub=(g('man-sub')||{}).value||S.manualDraft.subject||'';sub=sub.trim();
+  if(!sub){serr('man-err','Subject is required.');return;}
+  var sender=(g('man-sender')||{}).value||'Internal';
+  var project=(g('man-proj')||{}).value||S.projects[0];
+  var category=(g('man-cat')||{}).value||'Other';
+  var priority=(g('man-pri')||{}).value||'Medium';
+  var assignee=(g('man-asg')||{}).value||'Unassigned';
+  var summary=(g('man-sum')||{}).value||'';
+  var actionItems=S.manualAIs.filter(function(ai){return ai.text.trim();}).map(function(ai){return{text:ai.text.trim(),done:false,source:'',discipline:ai.discipline||'Architectural',priority:ai.priority||'Medium',assignee:ai.assignee||'Unassigned',status:'Open'};});
+  var plusFlag=isPlus(sub)||isPlus(summary);
+  var emailPath=(g('man-email-path')||{}).value||S.manualDraft.emailPath||'';
+  var item={id:Date.now(),sender:sender,senderEmail:'',subject:sub,project:project,category:category,priority:priority,assignee:assignee,summary:summary,plusFlag:plusFlag,actionItems:actionItems,emailPath:emailPath.trim(),status:'Open',createdAt:new Date().toISOString(),originalFileName:'',pasteText:'',images:[],history:[{ts:new Date().toISOString(),by:'Torben',action:'Created',note:'Manual entry'+(emailPath?' · email path saved':'')+(plusFlag?' · ⚡ Plus flagged':'')}]};
+  upsert(item);
+  S.manualAIs=[];S.manualDraft={subject:'',sender:'',project:S.projects[0],category:'Other',priority:'Medium',assignee:'Unassigned',summary:'',emailPath:''};
+  g('manual-card').style.display='none';setEmailMode('new');toast('Item created ✓');nav('tracker');
+}
+function onEmailFile(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;serr('parse-err','');S.fileState=null;
+  var name=f.name,isPDF=f.type==='application/pdf'||name.toLowerCase().endsWith('.pdf'),isHTML=f.type==='text/html'||name.toLowerCase().endsWith('.htm')||name.toLowerCase().endsWith('.html');
+  if(!isPDF&&!isHTML){serr('parse-err','Please use a PDF or HTML file.');return;}
+  var reader=new FileReader();
+  if(isPDF){reader.onload=function(ev){S.fileState={name:name,isPDF:true,base64:ev.target.result.split(',')[1],images:[],text:''};showFL();toast('PDF loaded ✓');};reader.readAsDataURL(f);}
+  else{reader.onload=function(ev){var html=ev.target.result,doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('script,style,head').forEach(function(x){x.remove();});var text=(doc.body?doc.body.innerText||doc.body.textContent||'':'').replace(/\s{3,}/g,'\n\n').trim();var images=[];doc.querySelectorAll('img').forEach(function(img){var src=img.getAttribute('src')||'';if(src.startsWith('data:image'))images.push({src:src,alt:img.getAttribute('alt')||'?'});});S.fileState={name:name,isPDF:false,text:text,images:images,base64:null};showFL();toast('HTML loaded · '+images.length+' image'+(images.length!==1?'s':'')+' found');};reader.readAsText(f);}
+  e.target.value='';
+}
+function showFL(){
+  g('file-pick').style.display='none';var fl=g('file-loaded');fl.style.display='flex';
+  g('file-name').textContent='✓ '+S.fileState.name;g('file-meta').textContent=(S.fileState.isPDF?'PDF':'HTML')+(S.fileState.images&&S.fileState.images.length?' · '+S.fileState.images.length+' images':'')+' · Ready';
+  var fi=g('file-imgs');if(S.fileState.images&&S.fileState.images.length&&fi){var h='<div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#484858;margin-bottom:6px">Images found</div><div style="display:flex;gap:8px;flex-wrap:wrap">';S.fileState.images.forEach(function(img,i){h+='<img src="'+esc(img.src)+'" class="th" onclick="B.openLb(\''+esc(img.src)+'\')" alt="Image '+(i+1)+'"/>';});fi.innerHTML=h+'</div>';}
+  checkReady();
+}
+function clearFile(){S.fileState=null;g('file-pick').style.display='block';g('file-loaded').style.display='none';sh('file-imgs','');S.draft=null;g('draft-card').style.display='none';serr('parse-err','');checkReady();}
+
+// ── Parse ──────────────────────────────────────────────────────────────────────
+function doExtract(){parseEmail();}
+function parseEmail(){
+  var btn=g('extract-btn');btn.disabled=true;btn.innerHTML='<span class="spin"></span>Extracting…';serr('parse-err','');S.draft=null;g('draft-card').style.display='none';
+  var prompt='Extract from this Outlook email and return a JSON object with exactly these keys:\n{\n  "sender": "sender full name",\n  "senderEmail": "email address or empty string",\n  "subject": "email subject or inferred topic",\n  "summary": "2-3 sentence plain English summary",\n  "category": "one of '+CATS.join('/')+'",\n  "priority": "High or Medium or Low - set High if email mentions Plus Studio, Plus, architect, architecture, urgent, ASAP, or critical",\n  "plusFlag": true or false (true if mentions Plus Studio, Plus, architect or architecture),\n  "actionItems": [\n    {\n      "text": "action item description",\n      "source": "verbatim short phrase from email, max 100 chars",\n      "discipline": "one of '+DISCS.join('/')+' - infer from context",\n      "priority": "High or Medium or Low - High if mentions Plus/architect/urgent",\n      "assignee": "one of '+S.team.join('/')+' or Unassigned"\n    }\n  ],\n  "suggestedAssignee": "one of '+S.team.join('/')+' or Unassigned",\n  "project": "one of '+S.projects.join('/')+' or '+S.projects[0]+'"\n}\nDiscipline reflects the responsible engineering discipline. Source must be verbatim text from the email.';
+  callClaude(bmsgs(prompt),PSYS).then(function(raw){S.draft=pj(raw);renderDraft();}).catch(function(err){serr('parse-err','Extraction failed: '+err.message);}).finally(function(){btn.disabled=false;btn.innerHTML='Extract with AI';});
+}
+
+function renderDraft(){
+  var d=S.draft;if(!d)return;
+  var card=g('draft-card');
+  var sc=ST['Open'];
+  var plusHtml=d.plusFlag?'<div style="padding:9px 13px;background:#2d0a0a;border:1px solid #f87171;border-radius:8px;margin-bottom:14px;font-size:12px;color:#f87171;font-weight:600">⚡ Plus / Plus Studio / Architect mentioned — item flagged High priority</div>':'';
+  var aiHtml='';
+  if(d.actionItems&&d.actionItems.length){d.actionItems.forEach(function(ai,i){var c=ac(i),src=axs(ai),disc=ai.discipline||'Architectural',pri=ai.priority||'Medium',asg=ai.assignee||'Unassigned',dc=DISC_COL[disc]||'#9ca3af';aiHtml+='<div class="ai-card" style="border-left:3px solid '+c.br+'"><div style="display:flex;gap:7px;align-items:center;margin-bottom:8px"><div style="width:10px;height:10px;border-radius:50%;background:'+c.dot+';flex-shrink:0"></div><input class="inp dai" data-i="'+i+'" style="font-size:12px;flex:1;background:transparent;border-color:#2a2a3a" value="'+esc(axt(ai))+'"/>'+(pri==='High'?'<span style="font-size:10px;color:#f87171;font-weight:700;white-space:nowrap">⚡ High</span>':'')+'</div><div class="g3" style="gap:6px"><div><div class="lbl" style="font-size:9px">Discipline</div><select class="inp" id="dd-'+i+'" style="font-size:11px;padding:5px 8px;border-left:3px solid '+dc+'">'+sopts(DISCS,disc)+'</select></div><div><div class="lbl" style="font-size:9px">Priority</div><select class="inp" id="dp-'+i+'" style="font-size:11px;padding:5px 8px">'+sopts(['High','Medium','Low'],pri)+'</select></div><div><div class="lbl" style="font-size:9px">Assignee</div><select class="inp" id="da-'+i+'" style="font-size:11px;padding:5px 8px">'+topts(asg)+'</select></div></div>'+(src?'<div style="font-size:10px;color:#555;margin-top:6px;font-family:\'DM Mono\',monospace;padding:3px 8px;background:'+c.bg+';border-left:2px solid '+c.br+';border-radius:0 3px 3px 0">↳ "'+esc(src.slice(0,100))+(src.length>100?'…':'')+'</div>':'')+'</div>';});}
+  card.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div class="lbl" style="margin:0">Review &amp; Confirm</div><div style="display:flex;gap:5px">'+pill('Open',sc.bg,sc.tx)+prPill(d.priority||'Medium')+(d.plusFlag?plusBadge():'')+'</div></div>'
+    +plusHtml
+    +'<div class="g2" style="margin-bottom:11px"><div><div class="lbl">Sender</div><input class="inp" id="ds" value="'+esc(d.sender||'')+'"/></div><div><div class="lbl">Subject</div><input class="inp" id="dsu" value="'+esc(d.subject||'')+'"/></div><div><div class="lbl">Project</div><select class="inp" id="dpr">'+sopts(S.projects,d.project)+'</select></div><div><div class="lbl">Category</div><select class="inp" id="dc">'+sopts(CATS,d.category)+'</select></div><div><div class="lbl">Priority</div><select class="inp" id="dpi">'+sopts(['High','Medium','Low'],d.priority)+'</select></div><div><div class="lbl">Assign To</div><select class="inp" id="das">'+topts(d.suggestedAssignee)+'</select></div></div>'
+    +'<div style="margin-bottom:11px"><div class="lbl">Summary</div><textarea class="inp" id="dsm" style="min-height:60px">'+esc(d.summary||'')+'</textarea></div>'
+    +(aiHtml?'<div style="margin-bottom:14px"><div class="lbl">Action Items — discipline · priority · assignee per task</div>'+aiHtml+'</div>':'')
+    +'<div style="display:flex;gap:8px"><button class="btn pri" onclick="B.createItem()">Create Item</button><button class="btn sec" onclick="B.S.draft=null;B.g(\'draft-card\').style.display=\'none\'">Cancel</button></div>';
+  card.style.display='block';
+}
+
+function createItem(){
+  var d=S.draft;if(!d)return;
+  var sender=(g('ds')||{}).value||d.sender||'',subject=(g('dsu')||{}).value||d.subject||'',project=(g('dpr')||{}).value||d.project||S.projects[0],category=(g('dc')||{}).value||d.category||'Other',priority=(g('dpi')||{}).value||d.priority||'Medium',assignee=(g('das')||{}).value||'Unassigned',summary=(g('dsm')||{}).value||d.summary||'';
+  var aiEls=document.querySelectorAll('.dai'),actionItems=[];
+  if(aiEls.length){aiEls.forEach(function(inp){var i=parseInt(inp.getAttribute('data-i')||'0'),orig=d.actionItems&&d.actionItems[i]?d.actionItems[i]:{};var disc=(g('dd-'+i)||{}).value||orig.discipline||'Architectural',pri=(g('dp-'+i)||{}).value||orig.priority||'Medium',asg=(g('da-'+i)||{}).value||orig.assignee||'Unassigned';actionItems.push({text:inp.value,done:false,source:axs(orig),discipline:disc,priority:pri,assignee:asg,status:'Open'});});}
+  else if(d.actionItems){d.actionItems.forEach(function(ai){actionItems.push({text:axt(ai),done:false,source:axs(ai),discipline:ai.discipline||'Architectural',priority:ai.priority||'Medium',assignee:ai.assignee||'Unassigned',status:'Open'});});}
+  var pi=g('paste-txt'),pt=S.inputMode==='paste'?(pi?pi.value.trim():''):(S.fileState?S.fileState.text||'':''),imgs=S.fileState?S.fileState.images||[]:[];
+  var emailPath=((g('email-path')||{}).value||'').trim();
+  var item={id:Date.now(),sender:sender,senderEmail:d.senderEmail||'',subject:subject,project:project,category:category,priority:priority,assignee:assignee,summary:summary,plusFlag:!!(d.plusFlag),actionItems:actionItems,emailPath:emailPath,status:'Open',createdAt:new Date().toISOString(),originalFileName:S.fileState?S.fileState.name:'',pasteText:pt,images:imgs,history:[{ts:new Date().toISOString(),by:'Torben',action:'Created',note:'From: '+sender+(emailPath?' · email path saved':'')+(d.plusFlag?' · ⚡ Plus flagged':'')}]};
+  upsert(item);clearAll();S.draft=null;toast('Item created ✓');nav('tracker');
+}
+
+// ── Item mutations ─────────────────────────────────────────────────────────────
+function upsert(item){var idx=S.items.findIndex(function(i){return i.id===item.id;});if(idx===-1)S.items.unshift(item);else S.items[idx]=item;iPut(item);}
+function addH(id,action,note){var item=S.items.find(function(i){return i.id===id;});if(!item)return;item.history=(item.history||[]).concat([{ts:new Date().toISOString(),by:'Torben',action:action,note:note||''}]);upsert(item);}
+function setStatus(id,status){var item=S.items.find(function(i){return i.id===id;});if(!item)return;item.status=status;addH(id,'Status → '+status);toast('Status → '+status);if(S.selId===id)renderDetail();}
+function setAssignee(id,assignee){var item=S.items.find(function(i){return i.id===id;});if(!item)return;item.assignee=assignee;addH(id,'Assigned → '+assignee);if(S.selId===id)renderDetail();}
+function addNote(id){var inp=g('note-'+id);if(!inp||!inp.value.trim())return;addH(id,'Note added',inp.value.trim());inp.value='';toast('Note added');if(S.selId===id)renderDetail();}
+function toggleAI(id,idx){var item=S.items.find(function(i){return i.id===id;});if(!item)return;var ai=item.actionItems[idx];if(!ai)return;if(typeof ai==='string')ai={text:ai,done:true,source:'',discipline:'Architectural',priority:'Medium',assignee:'Unassigned',status:'Complete'};else ai.done=!ai.done;ai.status=ai.done?'Complete':'Open';item.actionItems[idx]=ai;addH(id,ai.done?'Task completed':'Task reopened',axt(ai));if(S.selId===id)renderDetail();}
+function updAI(id,idx,field,value){var item=S.items.find(function(i){return i.id===id;});if(!item)return;var ai=item.actionItems[idx];if(ai===undefined)return;if(typeof ai==='string')ai={text:ai,done:false,source:'',discipline:'Architectural',priority:'Medium',assignee:'Unassigned',status:'Open'};ai[field]=value;if(field==='status')ai.done=(value==='Complete');item.actionItems[idx]=ai;upsert(item);}
+function addAIToItem(id){
+  var item=S.items.find(function(i){return i.id===id;});if(!item)return;
+  item.actionItems=item.actionItems||[];
+  item.actionItems.push({text:'New task',done:false,source:'',discipline:'Architectural',priority:'Medium',assignee:'Unassigned',status:'Open'});
+  addH(id,'Task added','');
+  renderDetail();
+  setTimeout(function(){var inp=g('ai-inp-'+id+'-'+(item.actionItems.length-1));if(inp){inp.focus();inp.select();}},50);
+}
+function openLb(src){g('lbimg').src=src;g('lb').classList.add('show');}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────────
+function renderDash(){
+  var all=S.projFilter?S.items.filter(function(i){return i.project===S.projFilter;}):S.items;
+  var open=all.filter(function(i){return i.status==='Open';}).length,inp=all.filter(function(i){return i.status==='In Progress';}).length,done=all.filter(function(i){return i.status==='Complete';}).length;
+  var avgP=all.length===0?0:Math.round(all.reduce(function(acc,item){var p=gp(item);return acc+(p.total===0?0:p.done/p.total);},0)/all.length*100);
+  function stat(lbl,val,col){return '<div class="card" style="padding:16px 14px"><div style="font-size:'+(String(val).length>3?22:28)+'px;font-weight:700;color:'+col+';font-family:\'DM Mono\',monospace;letter-spacing:-.03em">'+val+'</div><div style="font-size:10px;color:#484858;margin-top:3px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">'+lbl+'</div></div>';}
+  sh('dash-stats',stat('Total',all.length,'#e2e0db')+stat('Open',open,'#fb923c')+stat('In Prog',inp,'#60a5fa')+stat('Complete',done,'#4ade80')+stat('Avg Prog',avgP+'%','#a78bfa'));
+  var nudge=g('dash-nudge');if(nudge){if(!S.lastBackup&&S.items.length>0){nudge.style.display='flex';sh('dash-nudge-txt','⚠ '+S.items.length+' item'+(S.items.length>1?'s':'')+' with no backup');}else nudge.style.display='none';}
+  var ph='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div class="lbl" style="margin:0">By Project</div><button class="btn sec" style="font-size:10px;padding:3px 8px" onclick="B.openProjModal()">⚙ Edit</button></div>';
+  S.projects.forEach(function(p){var pi=S.items.filter(function(i){return i.project===p;}),oc=pi.filter(function(i){return i.status!=='Complete';}).length,tAI=pi.reduce(function(a,i){return a+(i.actionItems||[]).length;},0),dAI=pi.reduce(function(a,i){return a+(i.actionItems||[]).filter(function(ai){return axd(ai);}).length;},0);ph+='<div style="padding:8px 0;border-bottom:1px solid #181826"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:'+(tAI?5:0)+'px"><div style="font-size:12px;font-weight:500;cursor:pointer" onclick="B.g(\'proj-filter\').value=\''+esc(p)+'\';B.S.projFilter=\''+esc(p)+'\';B.renderTracker();B.nav(\'tracker\')">'+esc(p)+'</div><div style="font-size:18px;font-weight:700;font-family:\'DM Mono\',monospace;color:'+(pi.length?'#ffb74d':'#2a2a38')+'">'+pi.length+'</div></div>'+(tAI?pb(dAI,tAI):'')+'<div style="font-size:10px;color:#484858;margin-top:4px">'+oc+' active</div></div>';});
+  sh('dash-projs',ph);
+  var th='<div class="lbl">By Assignee</div>';
+  S.team.forEach(function(m){var mi=S.items.filter(function(i){return i.assignee===m;}),oc=mi.filter(function(i){return i.status!=='Complete';}).length,tAI=mi.reduce(function(a,i){return a+(i.actionItems||[]).length;},0),dAI=mi.reduce(function(a,i){return a+(i.actionItems||[]).filter(function(ai){return axd(ai);}).length;},0);th+='<div style="padding:8px 0;border-bottom:1px solid #181826"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:'+(tAI?5:0)+'px"><div style="display:flex;align-items:center;gap:8px"><div style="width:24px;height:24px;border-radius:50%;background:#1c1c28;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#ffb74d">'+esc(m[0]||'?')+'</div><div><div style="font-size:12px;font-weight:500">'+esc(m)+'</div><div style="font-size:10px;color:#484858">'+oc+' open · '+dAI+'/'+tAI+' tasks</div></div></div><div style="font-size:18px;font-weight:700;font-family:\'DM Mono\',monospace;color:'+(mi.length?'#e2e0db':'#2a2a38')+'">'+mi.length+'</div></div>'+(tAI?pb(dAI,tAI,4):'')+'</div>';});
+  sh('dash-team',th);
+  if(!S.items.length){sh('dash-recent','<div style="padding:44px;text-align:center;color:#383848"><div style="font-size:28px;margin-bottom:10px">📋</div><div style="font-size:13px;margin-bottom:14px">No items yet.</div><button class="btn pri" onclick="B.nav(\'email\')">+ New Item</button></div>');return;}
+  var rh='';S.items.slice(0,6).forEach(function(item){var p=gp(item);rh+='<div class="row" onclick="B.openDetail('+item.id+')"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:'+(p.total?8:0)+'px"><div style="flex:1;min-width:0;margin-right:12px"><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:3px"><span style="font-size:12px;font-weight:600">'+esc(item.subject)+'</span>'+stPill(item.status)+prPill(item.priority)+(item.plusFlag?plusBadge():'')+(p.total?'<span style="font-size:10px;color:#a78bfa;font-weight:700">'+p.done+'/'+p.total+' tasks</span>':'')+'</div><div style="font-size:10px;color:#484858">'+esc(item.sender)+' · '+esc(item.project)+' · '+fd(item.createdAt)+'</div></div><div style="font-size:11px;color:#777;flex-shrink:0">'+esc(item.assignee)+'</div></div>'+(p.total?pb(p.done,p.total,4):'')+'</div>';});
+  sh('dash-recent',rh);
+}
+
+// ── Tracker ────────────────────────────────────────────────────────────────────
+function renderTracker(){
+  var q=(g('search')||{}).value||'',fs=(g('f-status')||{}).value||'',fa=(g('f-assignee')||{}).value||'',fc=(g('f-cat')||{}).value||'',fd2=(g('f-disc')||{}).value||'';
+  var filt=S.items.filter(function(i){
+    if(S.projFilter&&i.project!==S.projFilter)return false;
+    if(fs&&i.status!==fs)return false;
+    if(fa&&i.assignee!==fa)return false;
+    if(fc&&i.category!==fc)return false;
+    if(fd2&&!(i.actionItems||[]).some(function(ai){return(ai.discipline||'Architectural')===fd2;}))return false;
+    if(q){var ql=q.toLowerCase();if([i.sender,i.summary,i.subject].every(function(f){return!(f||'').toLowerCase().includes(ql);}))return false;}
+    return true;
+  });
+  g('tracker-count').textContent=filt.length+' item'+(filt.length!==1?'s':'');
+  if(!filt.length){sh('tracker-list','<div style="padding:44px;text-align:center;color:#383848"><div style="font-size:24px;margin-bottom:10px">🔍</div><div style="font-size:13px">'+(S.items.length===0?'No items yet.':'No items match filters.')+'</div>'+(S.items.length===0?'<button class="btn pri" style="margin-top:12px" onclick="B.nav(\'email\')">Create First Item</button>':'')+'</div>');return;}
+  var html='';
+  filt.forEach(function(item){
+    var p=gp(item);
+    var discs=[];(item.actionItems||[]).forEach(function(ai){var d=ai.discipline||'Architectural';if(discs.indexOf(d)===-1)discs.push(d);});
+    html+='<div class="row" onclick="B.openDetail('+item.id+')">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:'+(p.total?8:0)+'px">'
+      +'<div style="flex:1;min-width:0;margin-right:12px">'
+      +'<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:4px"><span style="font-size:12px;font-weight:600">'+esc(item.subject)+'</span>'+stPill(item.status)+prPill(item.priority)+'<span class="pill" style="background:#18182a;color:#555">'+esc(item.category)+'</span>'+(item.plusFlag?plusBadge():'')+(item.emailThreads&&item.emailThreads.length>1?'<span style="font-size:10px;color:#60a5fa;font-weight:700">↩ '+item.emailThreads.length+'</span>':'')+(p.total?'<span style="font-size:10px;color:#a78bfa;font-weight:700">'+p.done+'/'+p.total+' tasks</span>':'')+'</div>'
+      +(discs.length?'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">'+discs.map(function(d){return dtag(d);}).join('')+'</div>':'')
+      +'<div style="font-size:11px;color:#606070;margin-bottom:2px">'+esc((item.summary||'').slice(0,90))+((item.summary||'').length>90?'…':'')+'</div>'
+      +'<div style="font-size:10px;color:#404050">'+esc(item.sender)+' · '+esc(item.project)+' · '+fd(item.createdAt)+'</div>'
+      +'</div>'
+      +'<div style="text-align:right;flex-shrink:0"><div style="font-size:11px;color:#777">'+esc(item.assignee)+'</div><div style="font-size:10px;color:#404050;margin-top:2px">'+(item.history||[]).length+' updates</div><button class="btn danger" style="font-size:10px;padding:3px 8px;margin-top:6px" onclick="event.stopPropagation();B.showDelBox('+item.id+',true)">Delete</button></div>'
+      +'</div>'+(p.total?pb(p.done,p.total,4):'')+'</div>';
+  });
+  sh('tracker-list',html);
+}
+
+// ── Detail ─────────────────────────────────────────────────────────────────────
+function openDetail(id){S.selId=id;renderDetail();nav('detail');}
+function renderDetail(){
+  var item=S.items.find(function(i){return i.id===S.selId;});if(!item)return;
+  var p=gp(item);
+  sh('detail-grid',buildLeft(item,p)+buildRight(item,p));
+}
+
+function buildLeft(item,p){
+  var imgs=item.images||[];
+  return '<div>'+summCard(item)+emailPathCard(item)+aiCard(item,p)+(imgs.length?imgCard(imgs):'')+'</div>';
+}
+
+function summCard(item){
+  return '<div class="card" style="padding:20px;margin-bottom:12px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px"><input class="inp" value="'+esc(item.subject)+'" style="font-size:17px;font-weight:700;letter-spacing:-.01em;flex:1;margin-right:10px;background:transparent;border-color:#252535" onblur="B.updSubject('+item.id+',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()"/><button class="btn danger" style="font-size:11px;flex-shrink:0" onclick="B.showDelBox('+item.id+',false)">Delete</button></div>'
+    +'<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px">'+stPill(item.status)+prPill(item.priority)+'<span class="pill" style="background:#18182a;color:#555">'+esc(item.category)+'</span>'+(item.plusFlag?plusBadge():'')+'</div>'
+    +'<div style="font-size:13px;color:#9090a0;line-height:1.7;margin-bottom:14px">'+esc(item.summary)+'</div>'
+    +'<div class="g2" style="gap:10px">'+mf('From',item.sender)+mf('Project',item.project)+mf('Created',fd(item.createdAt))+mf('Source',item.originalFileName||'Text paste')+'</div>'
+    +'</div>';
+}
+
+function emailPathCard(item){
+  var path=item.emailPath||'';if(!path)return'';
+  return '<div class="card" style="padding:13px 17px;margin-bottom:12px;display:flex;align-items:center;gap:12px">'
+    +'<div style="font-size:20px;flex-shrink:0">📧</div>'
+    +'<div style="flex:1;min-width:0">'
+    +'<div style="font-size:9px;color:#484858;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px">Reference Email</div>'
+    +'<div style="font-size:11px;color:#bbb;font-family:\'DM Mono\',monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="'+esc(path)+'">'+esc(path)+'</div>'
+    +'</div>'
+    +'<button class="btn sec" style="font-size:11px;white-space:nowrap;flex-shrink:0" onclick="B.copyEmailPath('+item.id+')">📋 Copy path</button>'
+    +'</div>';
+}
+
+function aiCard(item,p){
+  var rows='';
+  item.actionItems.forEach(function(ai,i){
+    var isDone=axd(ai),txt=axt(ai),disc=ai.discipline||'Architectural',aiPri=ai.priority||'Medium',aiAsg=ai.assignee||'Unassigned',aiSt=ai.status||(isDone?'Complete':'Open'),dc=DISC_COL[disc]||'#9ca3af',pc=aiPri==='High'?'#f87171':aiPri==='Low'?'#6ee7b7':'#fbbf24';
+    rows+='<div id="ai-row-'+i+'" style="padding:11px 0;border-bottom:1px solid #181826">'
+      +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">'
+      +'<div class="cb'+(isDone?' done':'')+'" onclick="B.toggleAI('+item.id+','+i+')" style="flex-shrink:0">'+(isDone?'✓':'')+'</div>'
+      +'<input class="inp" id="ai-inp-'+item.id+'-'+i+'" value="'+esc(txt)+'" style="font-size:12px;flex:1;background:transparent;border-color:#252535;color:'+(isDone?'#484858':'#ccc')+';text-decoration:'+(isDone?'line-through':'none')+'" onblur="B.updAI('+item.id+','+i+',\'text\',this.value)" onkeydown="if(event.key===\'Enter\')this.blur()"/>'
+      +(aiPri==='High'?'<span style="font-size:9px;color:#f87171;font-weight:800;padding:2px 6px;background:#2d0a0a;border-radius:4px;white-space:nowrap;flex-shrink:0">⚡ HIGH</span>':'')
+      +'</div>'
+      +'<div class="g3" style="gap:5px">'
+      +'<div><div style="font-size:9px;color:#484858;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px">Discipline</div><select class="inp" style="font-size:10px;padding:4px 6px;border-left:3px solid '+dc+'" onchange="B.updAI('+item.id+','+i+',\'discipline\',this.value)">'+sopts(DISCS,disc)+'</select></div>'
+      +'<div><div style="font-size:9px;color:#484858;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px">Priority</div><select class="inp" style="font-size:10px;padding:4px 6px;color:'+pc+'" onchange="B.updAI('+item.id+','+i+',\'priority\',this.value)">'+sopts(['High','Medium','Low'],aiPri)+'</select></div>'
+      +'<div><div style="font-size:9px;color:#484858;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px">Assignee</div><select class="inp" style="font-size:10px;padding:4px 6px" onchange="B.updAI('+item.id+','+i+',\'assignee\',this.value)">'+topts(aiAsg)+'</select></div>'
+      +'<div><div style="font-size:9px;color:#484858;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-bottom:2px">Status</div><select class="inp" style="font-size:10px;padding:4px 6px" onchange="B.updAI('+item.id+','+i+',\'status\',this.value)">'+sopts(['Open','In Progress','Complete'],aiSt)+'</select></div>'
+      +'</div></div>';
+  });
+  var addBtn='<div style="padding-top:10px;margin-top:2px"><button class="btn sec" style="font-size:12px" onclick="B.addAIToItem('+item.id+')">+ Add Task</button></div>';
+  return '<div class="card" style="padding:20px;margin-bottom:12px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:'+(p.total?10:12)+'px"><div class="lbl" style="margin:0">Action Items</div><span style="font-size:11px;color:#a78bfa;font-weight:600">'+p.done+'/'+p.total+' complete</span></div>'
+    +(p.total?'<div style="margin-bottom:14px">'+pb(p.done,p.total)+'</div>':'')
+    +(rows||'<div style="padding:14px 0;text-align:center;color:#484858;font-size:12px">No tasks yet</div>')
+    +addBtn+'</div>';
+}
+
+function imgCard(imgs){if(!imgs.length)return'';var thumbs='';imgs.forEach(function(img,i){thumbs+='<img src="'+esc(img.src)+'" class="th" onclick="B.openLb(\''+esc(img.src)+'\')" alt="Image '+(i+1)+'"/>';});return '<div class="card" style="padding:18px;margin-bottom:12px"><div class="lbl">Images ('+imgs.length+')</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+thumbs+'</div></div>';}
+
+function buildRight(item,p){
+  var stOpts=sopts(STATS,item.status),asgOpts=topts(item.assignee);
+  var hist='';var ha=(item.history||[]).slice().reverse();ha.forEach(function(h){hist+='<div style="display:flex;gap:8px;margin-bottom:11px"><div style="width:6px;height:6px;border-radius:50%;background:#ffb74d;flex-shrink:0;margin-top:4px"></div><div><div style="font-size:11px;font-weight:600;color:#bbb">'+esc(h.action)+'</div>'+(h.note?'<div style="font-size:11px;color:#666;margin-top:1px;line-height:1.5">'+esc(h.note)+'</div>':'')+'<div style="font-size:10px;color:#404050;margin-top:2px">'+ft(h.ts)+' · '+esc(h.by)+'</div></div></div>';});
+  var lb=S.lastBackup?'Last backup: '+ft(S.lastBackup):'No backup yet';
+  return '<div>'
+    +'<div class="card" style="padding:17px;margin-bottom:11px"><div class="lbl">Status</div><select class="inp" style="margin-bottom:13px" onchange="B.setStatus('+item.id+',this.value)">'+stOpts+'</select><div class="lbl">Assignee</div><select class="inp" onchange="B.setAssignee('+item.id+',this.value)">'+asgOpts+'</select></div>'
+    +(p.total?'<div class="card" style="padding:17px;margin-bottom:11px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div class="lbl" style="margin:0">Progress</div><span style="font-size:13px;font-weight:700;color:#a78bfa">'+p.done+'/'+p.total+'</span></div>'+pb(p.done,p.total)+'<div style="font-size:11px;color:#484858;margin-top:8px">'+(p.total-p.done)+' task'+(p.total-p.done!==1?'s':'')+' remaining</div></div>':'')
+    +'<div class="card" style="padding:14px;margin-bottom:11px"><div class="lbl">Backup</div><div style="font-size:11px;color:#484858;margin-bottom:10px;line-height:1.5">'+lb+'</div><button class="btn sec" style="width:100%;font-size:12px;margin-bottom:7px" onclick="B.doExport()">↓ Download Backup</button><button class="btn sec" style="width:100%;font-size:12px;margin-bottom:7px;color:#6ee7b7" onclick="B.exportExcel()">↓ Export to Excel</button><button class="btn sec" style="width:100%;font-size:12px" onclick="B.openImport()">↑ Restore</button></div>'
+    +'<div class="card" style="padding:17px"><div class="lbl">Activity &amp; Notes</div><textarea class="inp" id="note-'+item.id+'" style="min-height:64px;font-size:12px;margin-bottom:7px" placeholder="Add a note…"></textarea><button class="btn pri" style="width:100%;font-size:12px;margin-bottom:14px" onclick="B.addNote('+item.id+')">Add Note</button><div style="max-height:280px;overflow-y:auto">'+hist+'</div></div>'
+    +'</div>';
+}
+
+// ── History ────────────────────────────────────────────────────────────────────
+function renderHistory(){
+  if(!S.items.length){sh('history-list','<div style="padding:44px;text-align:center;color:#383848"><div style="font-size:24px;margin-bottom:10px">📂</div><div style="font-size:13px">No history yet.</div></div>');return;}
+  var all=[];S.items.forEach(function(item){(item.history||[]).forEach(function(h){all.push(Object.assign({},h,{itemId:item.id,subject:item.subject,project:item.project}));});});all.sort(function(a,b){return new Date(b.ts)-new Date(a.ts);});
+  var html='';all.forEach(function(h){html+='<div class="row" onclick="B.openDetail('+h.itemId+')"><div style="display:flex;gap:10px;align-items:flex-start"><div style="width:6px;height:6px;border-radius:50%;background:#ffb74d;flex-shrink:0;margin-top:5px"></div><div style="flex:1"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><span style="font-size:12px;font-weight:600;color:#bbb">'+esc(h.action)+'</span>'+(h.note?'<span style="font-size:11px;color:#555;margin-left:6px">— '+esc(h.note)+'</span>':'')+'</div><span style="font-size:10px;color:#404050;font-family:\'DM Mono\',monospace;flex-shrink:0;margin-left:10px">'+ft(h.ts)+'</span></div><div style="font-size:11px;color:#484858;margin-top:2px"><span style="color:#ffb74d">'+esc(h.subject)+'</span> · '+esc(h.project)+' · by '+esc(h.by)+'</div></div></div></div>';});
+  sh('history-list',html);
+}
+
+
+// ── Excel export ───────────────────────────────────────────────────────────────
+function loadXLSX(cb){
+  if(window.XLSX){cb();return;}
+  var s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  s.onload=cb;
+  s.onerror=function(){toast('Could not load Excel library — check internet connection','err');};
+  document.head.appendChild(s);
+}
+// -- API Key ------------------------------------------------------------------
+function openApiKeyModal(){
+  var stored=localStorage.getItem('bt_apikey')||'';
+  var inp=g('apikey-inp');if(inp)inp.value=stored;
+  serr('apikey-err','');
+  var prev=g('apikey-preview');
+  if(prev)prev.textContent=stored?'Stored: '+stored.slice(0,8)+'...'+stored.slice(-4)+' ('+stored.length+' chars)':'';
+  var mdl=g('apikey-model');if(mdl)mdl.value=getModel();
+  g('m-apikey').classList.add('show');
+}
+function saveApiKey(){
+  var inp=g('apikey-inp');if(!inp)return;
+  var val=inp.value.replace(/[\s\u200B\u200C\u200D\uFEFF]/g,'');
+  if(!val){localStorage.removeItem('bt_apikey');updApiKeyBtn();g('m-apikey').classList.remove('show');toast('API key cleared');return;}
+  localStorage.setItem('bt_apikey',val);
+  var mdl=g('apikey-model');if(mdl)localStorage.setItem('bt_model',mdl.value);
+  updApiKeyBtn();
+  g('m-apikey').classList.remove('show');
+  toast('API key saved — '+val.length+' chars');
+}
+function testApiKey(){
+  var raw=g('apikey-raw'),err=g('apikey-err');
+  var key=localStorage.getItem('bt_apikey')||'';
+  key=key.replace(/[\s\u200B-\u200D\uFEFF]/g,'');
+  if(!key&&!isIframe()){serr('apikey-err','Save a key first.');return;}
+  if(raw){raw.style.display='block';raw.textContent='Testing...';}
+  serr('apikey-err','');
+  var inClaude=isIframe();
+  var hdrs={'Content-Type':'application/json','anthropic-dangerous-direct-browser-access':'true'};
+  if(!inClaude){hdrs['anthropic-version']='2023-06-01';hdrs['x-api-key']=key;}
+  fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:hdrs,
+    body:JSON.stringify({model:isIframe()?'claude-sonnet-4-20250514':getModel(),max_tokens:20,
+      messages:[{role:'user',content:'Say OK'}]})}).then(function(r){
+    return r.text().then(function(t){return{status:r.status,body:t};});
+  }).then(function(res){
+    if(raw){raw.style.display='block';raw.textContent='HTTP '+res.status+'\n\n'+res.body;}
+    if(res.status===200)serr('apikey-err','');
+    else serr('apikey-err','Status '+res.status+' — see raw response below');
+  }).catch(function(e){
+    if(raw){raw.style.display='block';raw.textContent='Network error: '+e.message;}
+    serr('apikey-err','Network error — check internet connection');
+  });
+}
+function updApiKeyBtn(){
+  var btn=g('apikey-btn');if(!btn)return;
+  var has=!!localStorage.getItem('bt_apikey');
+  btn.style.color=has?'#4ade80':'#f87171';
+  btn.textContent=has?'Key set':'Key needed';
+}
+
+function exportExcel(){
+  if(!S.items.length){toast('No items to export','err');return;}
+  if(isIframe()){toast('Excel export works when running standalone (GitHub Pages or local file)','err');return;}
+  toast('Preparing Excel…');
+  loadXLSX(function(){
+    var iRows=[['Subject','Sender','Project','Category','Priority','Assignee','Status','Plus Flag','Summary','Tasks Done','Tasks Total','% Complete','Created']];
+    S.items.forEach(function(item){
+      var p=gp(item);
+      var pct=p.total?Math.round(p.done/p.total*100):0;
+      iRows.push([item.subject||'',item.sender||'',item.project||'',item.category||'',item.priority||'',item.assignee||'',item.status||'',(item.plusFlag?'Yes':'No'),item.summary||'',p.done,p.total,pct+'%',item.createdAt?fd(item.createdAt):'']);
+    });
+    var aRows=[['Item Subject','Project','Assignee (Item)','Task','Discipline','Priority','Assignee (Task)','Status','Done','Source Excerpt']];
+    S.items.forEach(function(item){
+      (item.actionItems||[]).forEach(function(ai){
+        aRows.push([item.subject||'',item.project||'',item.assignee||'',axt(ai),ai.discipline||'Architectural',ai.priority||'Medium',ai.assignee||'Unassigned',ai.status||(axd(ai)?'Complete':'Open'),(axd(ai)?'Yes':'No'),axs(ai)||'']);
+      });
+    });
+    var wb=window.XLSX.utils.book_new();
+    var ws1=window.XLSX.utils.aoa_to_sheet(iRows);
+    var ws2=window.XLSX.utils.aoa_to_sheet(aRows);
+    ws1['!cols']=[{wch:40},{wch:20},{wch:28},{wch:18},{wch:10},{wch:14},{wch:18},{wch:10},{wch:60},{wch:10},{wch:10},{wch:10},{wch:14}];
+    ws2['!cols']=[{wch:40},{wch:28},{wch:14},{wch:60},{wch:14},{wch:10},{wch:14},{wch:16},{wch:6},{wch:50}];
+    window.XLSX.utils.book_append_sheet(wb,'Items',ws1);
+    window.XLSX.utils.book_append_sheet(wb,'Action Items',ws2);
+    var fname='buildtrack-'+new Date().toISOString().slice(0,10)+'.xlsx';
+    var wbout=window.XLSX.write(wb,{bookType:'xlsx',type:'base64'});
+    var a=document.createElement('a');
+    a.href='data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,'+wbout;
+    a.download=fname;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    toast('Excel exported ✓');
+  });
+}
+
+// ── Subject edit ───────────────────────────────────────────────────────────────
+function updSubject(id,val){
+  var item=S.items.find(function(i){return i.id===id;});if(!item)return;
+  val=(val||'').trim();if(!val||val===item.subject)return;
+  var old=item.subject;item.subject=val;
+  addH(id,'Title updated',old+' → '+val);
+  upsert(item);toast('Title updated ✓');
+}
+
+// ── Public API ─────────────────────────────────────────────────────────────────
+return {S:S,g:g,nav:nav,init:init,renderDash:renderDash,renderTracker:renderTracker,renderHistory:renderHistory,openDetail:openDetail,
+  toggleBackupBar:toggleBackupBar,doExport:doExport,openImport:openImport,closeImport:closeImport,onImportFile:onImportFile,doImport:doImport,
+  openProjModal:openProjModal,openTeamModal:openTeamModal,addProject:addProject,addMember:addMember,
+  setEmailMode:setEmailMode,setInputMode:setInputMode,checkReady:checkReady,clearAll:clearAll,clearFile:clearFile,onEmailFile:onEmailFile,doExtract:doExtract,
+  createItem:createItem,
+  renderManualForm:renderManualForm,addManualAI:addManualAI,removeManualAI:removeManualAI,createManualItem:createManualItem,
+  copyEmailPath:copyEmailPath,
+  setStatus:setStatus,setAssignee:setAssignee,addNote:addNote,toggleAI:toggleAI,updAI:updAI,addAIToItem:addAIToItem,openLb:openLb,updSubject:updSubject,exportExcel:exportExcel,
+  showDelBox:showDelBox,hideDelBox:hideDelBox,openApiKeyModal:openApiKeyModal,saveApiKey:saveApiKey,updApiKeyBtn:updApiKeyBtn,testApiKey:testApiKey,selectCopyTxt:selectCopyTxt,showCopyModal:showCopyModal};
+})();
+
+window.addEventListener('DOMContentLoaded', function() { B.init(); });
+</script>
+</body>
+</html>
